@@ -1,0 +1,65 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html,
+  body {
+    @apply h-full;
+  }
+
+  body {
+    @apply bg-ink font-body text-parchment antialiased;
+    background-image: var(--tw-gradient-stops, none);
+  }
+
+  /* Keyboard focus must always be visible — accessibility floor for CEFR
+     learners who often navigate with keyboard while reading aloud. */
+  :focus-visible {
+    @apply outline-none ring-2 ring-ember ring-offset-2 ring-offset-ink;
+  }
+
+  ::selection {
+    @apply bg-ember/40 text-parchment;
+  }
+
+  /* Slim, thematic scrollbar instead of the browser default. */
+  ::-webkit-scrollbar {
+    width: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-ink-800;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-mane/60;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-mane;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* Reusable "quest scroll" card surface — the signature visual element. */
+  .quest-scroll {
+    @apply rounded-crest border border-mane/30 bg-parchment text-ink shadow-scroll;
+  }
+
+  .crest-badge {
+    @apply flex items-center justify-center rounded-full border-2 border-ember bg-ink-700 shadow-crest;
+  }
+}

@@ -1,0 +1,65 @@
+rules_version = '2';
+
+// -----------------------------------------------------------------------------
+// English Campus Quest — Storage Security Rules
+// -----------------------------------------------------------------------------
+// Layout:
+//   /users/{userId}/avatar/{fileName}              Profile picture (public read)
+//   /users/{userId}/speaking-submissions/{subId}   Pronunciation audio (private —
+//                                                   only the player and admins)
+//   /content/mascot/**                              Brand/mascot art (public read)
+//   /content/icons/**                                Item/UI icons (public read)
+//   /content/audio/**                                Narration/TTS/SFX (public read)
+// All "content" paths are admin-write only, uploaded by the content pipeline.
+// -----------------------------------------------------------------------------
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+
+    function isImageUnder(maxMb) {
+      return request.resource.contentType.matches('image/.*')
+        && request.resource.size < maxMb * 1024 * 1024;
+    }
+
+    function isAudioUnder(maxMb) {
+      return request.resource.contentType.matches('audio/.*')
+        && request.resource.size < maxMb * 1024 * 1024;
+    }
+
+    match /users/{userId}/avatar/{fileName} {
+      allow read: if true; // avatars are shown on public leaderboards
+      allow write: if isOwner(userId) && isImageUnder(5);
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    match /users/{userId}/speaking-submissions/{submissionId} {
+      // Private: pronunciation recordings are personal data. Only the
+      // player themself (for playback/review) and admins (for moderation
+      // / model evaluation review) can read them.
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if isOwner(userId) && isAudioUnder(10);
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    match /content/{allPaths=**} {
+      allow read: if true; // game art/audio ships to an unauthenticated CDN cache too
+      allow write: if isAdmin();
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
